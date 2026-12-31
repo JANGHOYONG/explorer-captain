@@ -91,7 +91,19 @@ const captain = () => save.name ? `${save.name} 대장님` : '대장님';
 const RANKS=[[0,'새내기 대장'],[5,'씩씩한 대장'],[10,'용감한 대장'],[20,'지혜로운 대장'],[30,'전설의 대장']];
 const rank = () => RANKS.filter(r=>save.found.length>=r[0]).pop()[1];
 
-/* 소리: 효과음만 */
+/* 영어만 읽어 준다. 우리말은 읽지 않고 효과음만 낸다 */
+const canSpeak = 'speechSynthesis' in window;
+function en(text){
+  if(!canSpeak) return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text); u.lang='en-US'; u.rate=.85;
+  const list=speechSynthesis.getVoices().filter(v=>v.lang.replace('_','-')==='en-US');
+  const v=list.find(v=>/Premium|Enhanced|프리미엄|고품질/.test(v.name)) || list.find(v=>/^(Ava|Samantha)/.test(v.name));
+  if(v) u.voice=v;
+  speechSynthesis.speak(u);
+}
+const listenButton = text => h('button',{onclick:()=>en(text)},'🔊 영어 듣기');
+/* 효과음 */
 let audio;
 function tone(notes){
   try{
@@ -148,25 +160,25 @@ function math(c, type, lv){
 /* 영어 문제 */
 function engName(c){
   const others=shuffle(CREATURES.filter(x=>x.id!==c.id)).slice(0,3);
-  return {subject:'eng', q:'영어 이름을 읽고 알맞은 생물을 골라 봐', body:[h('div',{class:'word'},c.en)],
+  return {subject:'eng', q:'어떤 생물 이름일까? 잘 들어 봐', say:c.en, body:[canSpeak ? listenButton(c.en) : h('div',{class:'word'},c.en)],
     choices:shuffle([c,...others]).map(x=>({label:x.emoji,aria:x.name,ok:x.id===c.id})), help:`${c.name}를 찾아 봐.`, praise:c.en};
 }
 function engSentence(c){
-  return {subject:'eng', q:'문장을 읽고 맞는 그림을 골라 봐',
-    body:[h('p',{class:'sentence'},c.say)],
-    choices:shuffle([c.ok,...c.wrong]).map(x=>({label:x,ok:x===c.ok})), help:'아는 낱말부터 하나씩 읽어 봐.', praise:c.say};
+  return {subject:'eng', q:'문장을 듣고 맞는 그림을 골라 봐', say:c.say,
+    body:[h('p',{class:'sentence'},c.say), listenButton(c.say)],
+    choices:shuffle([c.ok,...c.wrong]).map(x=>({label:x,ok:x===c.ok})), help:'한 낱말씩 다시 들어 봐.', praise:c.say};
 }
 function engLetters(c, lv){
   const w=c.en, ABC='abcdefghijklmnopqrstuvwxyz';
   if(lv>=3 && w.length<=6 || lv===2 && w.length<=4){
-    return {subject:'eng', q:`${c.name}! 글자를 순서대로 눌러 봐`, spell:w, body:[h('div',{class:'huge'},c.emoji), h('div',{class:'word',id:'word'},'_'.repeat(w.length))],
+    return {subject:'eng', q:`${c.name}! 글자를 순서대로 눌러 봐`, spell:w, say:w, body:[h('div',{class:'huge'},c.emoji), h('div',{class:'word',id:'word'},'_'.repeat(w.length)), listenButton(w)],
       letters:shuffle([...w, ...shuffle([...ABC].filter(x=>!w.includes(x))).slice(0,2)]), help:'빛나는 글자를 눌러 봐.', praise:w};
   }
   const at = lv===1?0:rand(1,w.length-1), ch=w[at];
   const others=shuffle([...ABC].filter(x=>x!==ch)).slice(0,3);
-  return {subject:'eng', q:`${c.name}의 영어 이름에서 빠진 글자는?`,
-    body:[h('div',{class:'huge'},c.emoji), h('div',{class:'word'},w.slice(0,at)+'_'+w.slice(at+1))],
-    choices:shuffle([ch,...others]).map(x=>({label:x,ok:x===ch})), help:'이름을 소리 내어 읽으며 떠올려 봐.', praise:w};
+  return {subject:'eng', q:`${c.name}의 영어 이름에서 빠진 글자는?`, say:w,
+    body:[h('div',{class:'huge'},c.emoji), h('div',{class:'word'},w.slice(0,at)+'_'+w.slice(at+1)), listenButton(w)],
+    choices:shuffle([ch,...others]).map(x=>({label:x,ok:x===ch})), help:'이름을 다시 듣고 소리를 떠올려 봐.', praise:w};
 }
 
 /* 퀴즈 진행: 틀려도 벌점 없이 다시 */
@@ -204,6 +216,7 @@ function quiz(list, title, onDone){
       h('div',{class:'bar'}, h('button',{onclick:home},'그만하기'), h('div',{class:'track','aria-label':`${list.length}문제 중 ${i+1}번째`},fill)),
       h('div',{class:'card'}, h('h2',null,title), h('p',{class:'q'},t.q), ...t.body, box, msg)
     );
+    if(t.say) en(t.say);
   };
   step();
 }
@@ -241,7 +254,7 @@ function discover(c){
 function creature(c, note){
   show(h('div',{class:'card'}, note&&h('p',null,note), h('div',{class:'huge'},c.emoji), h('h1',null,`${c.name} · ${c.en}`),
     h('p',{class:'q'},c.card), h('p',null,c.ko),
-    h('div',{class:'row'}, h('button',{class:'go',onclick:home},'탐험 본부로'))));
+    h('div',{class:'row'}, listenButton(c.card), h('button',{class:'go',onclick:home},'탐험 본부로'))));
 }
 
 /* 7일마다 신화 생물의 도전 */
@@ -254,7 +267,7 @@ function myth(){
     h('div',{class:'row'}, h('button',{class:'go',onclick:()=>quiz(list,`${m.name}의 문제`,()=>{
       save.myths++; persist();
       show(h('div',{class:'card'}, h('div',{class:'huge'},m.emoji), h('h1',null,`${m.name}와 친구가 됐어요!`), h('p',{class:'q'},m.line), h('p',null,m.ko),
-        h('div',{class:'row'}, h('button',{class:'go',onclick:home},'탐험 본부로'))));
+        h('div',{class:'row'}, listenButton(m.line), h('button',{class:'go',onclick:home},'탐험 본부로'))));
       tone(SOUND.find);
     })},'도전 받기'), h('button',{onclick:home},'나중에'))));
 }
@@ -262,6 +275,7 @@ function myth(){
 /* 탐험 본부 */
 function home(){
   run++;
+  if(canSpeak) speechSynthesis.cancel();
   if(!save.name) return welcome();
   const today=save.days[dayKey()], left=CREATURES.filter(c=>!save.found.includes(c.id));
   let main;
@@ -294,7 +308,7 @@ function home(){
         const got=save.found.includes(c.id);
         return h('button',{disabled:!got,'aria-label':got?c.name:'아직 못 만난 생물',onclick:()=>creature(c)}, got?c.emoji:'❓');
       })))),
-    save.myths>0 && h('div',{class:'card'}, h('h2',null,'신화 친구'), h('div',{class:'row'}, MYTHS.slice(0,save.myths).map(m=>h('button',{onclick:()=>show(h('div',{class:'card'}, h('div',{class:'huge'},m.emoji), h('h1',null,m.name), h('p',{class:'q'},m.line), h('p',null,m.ko), h('div',{class:'row'}, h('button',{class:'go',onclick:home},'탐험 본부로'))))},`${m.emoji} ${m.name}`)))),
+    save.myths>0 && h('div',{class:'card'}, h('h2',null,'신화 친구'), h('div',{class:'row'}, MYTHS.slice(0,save.myths).map(m=>h('button',{onclick:()=>show(h('div',{class:'card'}, h('div',{class:'huge'},m.emoji), h('h1',null,m.name), h('p',{class:'q'},m.line), h('p',null,m.ko), h('div',{class:'row'}, listenButton(m.line), h('button',{class:'go',onclick:home},'탐험 본부로'))))},`${m.emoji} ${m.name}`)))),
     h('div',{class:'row'}, h('button',{class:'plain',onclick:parentGate},'부모님 화면'))
   );
 }
@@ -326,6 +340,7 @@ function parents(){
 }
 
 if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
+if(canSpeak) speechSynthesis.getVoices();
 home();
 </script>
 </body>
