@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>영어 음성 고르기</title>
+<style>
+body{font-family:ui-rounded,"Apple SD Gothic Neo",sans-serif;background:#FFF1F6;color:#6E3F5C;max-width:640px;margin:0 auto;padding:20px}
+.row{display:flex;gap:10px;align-items:center;background:#fff;border:3px solid #F2A7C3;border-radius:18px;padding:10px 14px;margin-top:10px}
+.row b{flex:1}
+.row.on{background:#FFE0EC}
+button{font:inherit;color:inherit;border:3px solid #F2A7C3;background:#fff;border-radius:14px;padding:8px 14px;cursor:pointer}
+</style>
+</head>
+<body>
+<h1>영어 음성 고르기</h1>
+<p>듣기를 눌러 비교하고, 마음에 드는 음성에서 "이걸로"를 눌러 주세요. 고른 음성은 모험과 놀이터에 쓰여요.</p>
+<p><a href="./">← 모험으로 돌아가기</a></p>
+<div id="list"></div>
+<script>
+'use strict';
+const TEXT='Help me! Our queen is gone. Go under the tree.';
+// 장난스러운 효과 음성은 뺀다
+const FUN=/Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Fred|Good News|Jester|Junior|Kathy|Organ|Ralph|Superstar|Trinoids|Whisper|Wobble|Zarvox|Grandma|Grandpa|Rocko/;
+const saved=()=>{ try{ return localStorage.getItem('voice-en'); }catch(e){ return null; } };
+function render(){
+  const list=speechSynthesis.getVoices().filter(v=>/^en[-_](US|GB|AU)/.test(v.lang)&&!FUN.test(v.name));
+  document.getElementById('list').replaceChildren(...list.map(v=>{
+    const row=document.createElement('div'); row.className='row'+(v.name===saved()?' on':'');
+    const name=document.createElement('b'); name.textContent=`${v.name} · ${v.lang}`;
+    const play=document.createElement('button'); play.textContent='듣기';
+    play.onclick=()=>{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(TEXT); u.voice=v; u.lang=v.lang; u.rate=.92; speechSynthesis.speak(u); };
+    const use=document.createElement('button'); use.textContent=v.name===saved()?'선택됨':'이걸로';
+    use.onclick=()=>{ try{ localStorage.setItem('voice-en',v.name); }catch(e){} render(); };
+    row.append(name,play,use); return row;
+  }));
+}
+speechSynthesis.onvoiceschanged=render;
+render();
+</script>
+</body>
+</html>

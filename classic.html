@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="탐험대장">
+<meta name="theme-color" content="#FFE0EC">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>탐험대장의 생물 도감</title>
+<style>
+:root{--ink:#6E3F5C;--line:#F2A7C3;--sky:#FFF1F6;--blush:#FFE0EC;--sun:#FFC6DA;--leaf:#C4EBD3;--berry:#E46C9A}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:ui-rounded,"BM Jua","Apple SD Gothic Neo",sans-serif;background:var(--sky);color:var(--ink);font-weight:700;-webkit-user-select:none;user-select:none;touch-action:manipulation;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:4px solid var(--line);border-radius:24px;background:#fff;box-shadow:0 5px 0 var(--line);padding:12px 18px;-webkit-tap-highlight-color:transparent}
+button:active{transform:translateY(4px);box-shadow:0 2px 0 var(--line)}
+button:focus-visible,input:focus-visible{outline:5px solid var(--berry);outline-offset:3px}
+button:disabled{opacity:.45}
+main{max-width:760px;margin:0 auto;padding:18px;text-align:center}
+h1{font-size:clamp(26px,5vw,38px)}
+h2{font-size:24px;margin-bottom:12px}
+p{line-height:1.5}
+.card{background:#fff;border:4px solid var(--line);border-radius:32px;padding:20px;margin-top:18px}
+.hero{background:var(--blush);border:4px solid var(--line);border-radius:32px;padding:22px;margin-top:14px}
+.hero .face{font-size:64px}
+.hero p{font-size:21px;margin:8px 0}
+.go{background:var(--sun);font-size:26px;color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-top:16px}
+.big{font-size:clamp(46px,10vw,80px);line-height:1.25}
+.huge{font-size:120px;line-height:1.3}
+.q{font-size:clamp(22px,4.4vw,30px);line-height:1.45;margin-bottom:14px}
+.choice{min-width:110px;min-height:92px;font-size:clamp(34px,7vw,50px)}
+.choice.right{background:var(--leaf)}
+.choice.wrong{opacity:.35}
+.choice.hint{background:var(--sun)}
+.choice.used{visibility:hidden}
+.bar{display:flex;align-items:center;gap:12px}
+.bar button{font-size:18px;padding:8px 14px}
+.track{flex:1;height:20px;border:3px solid var(--line);border-radius:99px;background:#fff;overflow:hidden}
+.track div{height:100%;background:var(--berry);transition:width .4s}
+.word{font-size:clamp(38px,9vw,60px);letter-spacing:4px}
+.dex{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.dex button{font-size:clamp(30px,7vw,46px);padding:8px 0;box-shadow:none;border-width:3px}
+.dex button:disabled{color:transparent;text-shadow:0 0 0 #dcaabd;opacity:.4}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;max-width:440px;margin:0 auto}
+.day{aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;background:var(--sky)}
+.day.stamp{background:var(--sun);font-size:24px}
+.day.today{outline:4px solid var(--berry)}
+.day.blank{background:none}
+input,textarea{border:4px solid var(--line);border-radius:20px;padding:10px 16px;width:100%;max-width:360px;text-align:center;-webkit-user-select:text;user-select:text}
+textarea{height:100px;font-size:13px}
+.plain{border:0;box-shadow:none;background:none;text-decoration:underline;font-size:16px}
+.sentence{font-size:clamp(28px,6vw,40px);line-height:1.5}
+.frames{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:8px 0}
+.frame{display:grid;grid-template-columns:repeat(5,clamp(48px,10vw,64px));border:4px solid var(--line);border-radius:12px;overflow:hidden}
+.cell{height:clamp(48px,10vw,64px);display:flex;align-items:center;justify-content:center;font-size:clamp(28px,6vw,40px);background:#fff;border:1px solid var(--line);border-radius:0;box-shadow:none;padding:0}
+button.cell:empty{background:var(--sky)}
+.flash{display:flex;flex-direction:column;align-items:center;min-width:130px;font-size:34px}
+.flash span{font-size:56px}
+.flash .add{font-size:18px;color:var(--berry)}
+.flash.right{background:var(--leaf)}
+.choice{white-space:pre-line;line-height:1.15}
+#msg{min-height:38px;margin-top:14px;font-size:22px}
+@media(max-width:520px){.huge{font-size:88px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script src="data.js"></script>
+<script src="lessons.js"></script>
+<script>
+'use strict';
+const app = document.getElementById('app');
+const rand = (a,b) => a+Math.floor(Math.random()*(b-a+1));
+const pick = a => a[rand(0,a.length-1)];
+const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=rand(0,i);[a[i],a[j]]=[a[j],a[i]];} return a; };
+function h(tag, attrs, ...kids){
+  const e=document.createElement(tag);
+  for(const [k,v] of Object.entries(attrs||{})) k.startsWith('on') ? e[k]=v : v!==false && e.setAttribute(k,v===true?'':v);
+  e.append(...kids.flat().filter(k=>k!==null&&k!==undefined&&k!==false)); return e;
+}
+const show = (...nodes) => { app.replaceChildren(...nodes.filter(Boolean)); window.scrollTo(0,0); };
+
+const CREATURES = ZONES.flatMap((z,zi)=>z.list.map((line,i)=>{
+  const [emoji,name,en,card,ko,say,ok,w1,w2]=line.split('|');
+  return {id:`${zi}-${i}`,zone:zi,emoji,name,en,card,ko,say,ok,wrong:[w1,w2]};
+}));
+const byId = id => CREATURES.find(c=>c.id===id);
+
+/* 기록: 이 기기 안에만 저장 */
+const KEY='explorer-captain-v1';
+const fresh = () => ({name:'',lesson:0,days:{},found:[],myths:0,math:1,eng:1,pick:null,log:{math:[0,0],eng:[0,0]}});
+let save=fresh();
+try{ save=Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY))||{}); }catch(e){}
+const persist = () => { try{ localStorage.setItem(KEY, JSON.stringify(save)); }catch(e){} };
+const dayKey = (d=new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const captain = () => save.name ? `${save.name} 대장님` : '대장님';
+const RANKS=[[0,'새내기 대장'],[5,'씩씩한 대장'],[10,'용감한 대장'],[20,'지혜로운 대장'],[30,'전설의 대장']];
+const rank = () => RANKS.filter(r=>save.found.length>=r[0]).pop()[1];
+
+/* 영어만 읽어 준다. 우리말은 읽지 않고 효과음만 낸다 */
+const canSpeak = 'speechSynthesis' in window;
+function en(text){
+  if(!canSpeak) return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text); u.lang='en-US'; u.rate=.85;
+  const list=speechSynthesis.getVoices().filter(v=>v.lang.replace('_','-')==='en-US');
+  const v=list.find(v=>/Premium|Enhanced|프리미엄|고품질/.test(v.name)) || list.find(v=>/^(Ava|Samantha)/.test(v.name));
+  if(v) u.voice=v;
+  speechSynthesis.speak(u);
+}
+const listenButton = text => h('button',{onclick:()=>en(text)},'🔊 영어 듣기');
+/* 효과음 */
+let audio;
+function tone(notes){
+  try{
+    audio=audio||new (window.AudioContext||window.webkitAudioContext)(); audio.resume();
+    notes.forEach((f,i)=>{ const o=audio.createOscillator(), g=audio.createGain(), t=audio.currentTime+i*.11;
+      o.type='triangle'; o.frequency.value=f; g.gain.setValueAtTime(.18,t); g.gain.exponentialRampToValueAtTime(.001,t+.22);
+      o.connect(g).connect(audio.destination); o.start(t); o.stop(t+.23); });
+  }catch(e){}
+}
+const SOUND={tap:[880], good:[659,784,1047], bad:[330,262], next:[587,880], find:[523,659,784,1047,1319,1568]};
+document.addEventListener('click',e=>{ if(e.target.closest('button:not(.choice)')) tone(SOUND.tap); });
+
+/* 수학 문제: 1단계 10 만들기, 2단계 두 자리+한 자리, 3단계 받아올림·받아내림 */
+function numChoices(ans){
+  const s=new Set([ans]);
+  while(s.size<4){ const n=ans+pick([-10,-2,-1,1,2,10]); if(n>=0) s.add(n); }
+  return [...s].sort((a,b)=>a-b);
+}
+function addPair(lv){
+  if(lv===1){ const a=rand(4,9); return [a,rand(11-a,9)]; }
+  if(lv===2){ const t=rand(1,4)*10, u=rand(1,7); return [t+u,rand(1,9-u)]; }
+  const u=rand(3,9); return [rand(1,7)*10+u, rand(10-u,9)];
+}
+function subPair(lv){
+  if(lv===1){ const a=rand(7,12); return [a,rand(2,5)]; }
+  if(lv===2){ const a=rand(11,18); return [a,rand(a-9,9)]; }
+  const u=rand(1,7); return [rand(2,7)*10+u, rand(u+1,9)];
+}
+function math(c, type, lv){
+  const n=c.name, e=c.emoji;
+  let q, ans, expr, help;
+  if(type==='add'||type==='add2'){
+    const [a,b]=addPair(lv); ans=a+b;
+    q = type==='add' ? `${n} ${a}마리가 있는데 ${b}마리가 더 왔어. 모두 몇 마리?` : `${n} 탐험에서 별 ${a}개를 찾고, ${b}개를 더 찾았어. 별은 모두 몇 개?`;
+    expr=`${a} + ${b}`;
+    const to=Math.ceil(a/10)*10-a;
+    help = b>to && to>0 ? `${a}에 ${to}를 먼저 더하면 ${a+to}! 남은 ${b-to}를 더해 봐.` : `${a}에서 ${b}번 더 세어 봐.`;
+  } else if(type==='sub'){
+    const [a,b]=subPair(lv); ans=a-b; q=`${n} ${a}마리 중에서 ${b}마리가 집에 갔어. 남은 건 몇 마리?`;
+    expr=`${a} − ${b}`; help=`${a}에서 ${b}번 거꾸로 세어 봐.`;
+  } else if(type==='blank'){
+    const total=lv===1?10:lv===2?pick([12,14,15]):pick([20,30]); const a=rand(Math.max(1,total-9),total-1); ans=total-a;
+    q=`${n} ${total}마리를 모아야 해. 지금 ${a}마리야. 몇 마리가 더 필요해?`;
+    expr=`${a} + ? = ${total}`; help=`${a} 다음부터 ${total}까지 세어 봐.`;
+  } else {
+    const step=lv===1?pick([2,5,10]):lv===2?pick([3,4]):pick([6,7,9]); const s=rand(1,5);
+    ans=s+step*3; q='발자국 숫자에는 규칙이 있어. 다음 숫자는?';
+    expr=`${s}, ${s+step}, ${s+step*2}, ?`; help=`숫자가 ${step}씩 커지고 있어.`;
+  }
+  return {subject:'math', q, body:[h('div',{class:'huge'},e), h('div',{class:'big'},expr)], help,
+    choices:numChoices(ans).map(v=>({label:String(v),ok:v===ans}))};
+}
+
+/* 영어 문제 */
+function engName(c){
+  const others=shuffle(CREATURES.filter(x=>x.id!==c.id)).slice(0,3);
+  return {subject:'eng', q:'어떤 생물 이름일까? 잘 들어 봐', say:c.en, body:[canSpeak ? listenButton(c.en) : h('div',{class:'word'},c.en)],
+    choices:shuffle([c,...others]).map(x=>({label:x.emoji,aria:x.name,ok:x.id===c.id})), help:`${c.name}를 찾아 봐.`, praise:c.en};
+}
+function engSentence(c){
+  return {subject:'eng', q:'문장을 듣고 맞는 그림을 골라 봐', say:c.say,
+    body:[h('p',{class:'sentence'},c.say), listenButton(c.say)],
+    choices:shuffle([c.ok,...c.wrong]).map(x=>({label:x,ok:x===c.ok})), help:'한 낱말씩 다시 들어 봐.', praise:c.say};
+}
+function engLetters(c, lv){
+  const w=c.en, ABC='abcdefghijklmnopqrstuvwxyz';
+  if(lv>=3 && w.length<=6 || lv===2 && w.length<=4){
+    return {subject:'eng', q:`${c.name}! 글자를 순서대로 눌러 봐`, spell:w, say:w, body:[h('div',{class:'huge'},c.emoji), h('div',{class:'word',id:'word'},'_'.repeat(w.length)), listenButton(w)],
+      letters:shuffle([...w, ...shuffle([...ABC].filter(x=>!w.includes(x))).slice(0,2)]), help:'빛나는 글자를 눌러 봐.', praise:w};
+  }
+  const at = lv===1?0:rand(1,w.length-1), ch=w[at];
+  const others=shuffle([...ABC].filter(x=>x!==ch)).slice(0,3);
+  return {subject:'eng', q:`${c.name}의 영어 이름에서 빠진 글자는?`, say:w,
+    body:[h('div',{class:'huge'},c.emoji), h('div',{class:'word'},w.slice(0,at)+'_'+w.slice(at+1)), listenButton(w)],
+    choices:shuffle([ch,...others]).map(x=>({label:x,ok:x===ch})), help:'이름을 다시 듣고 소리를 떠올려 봐.', praise:w};
+}
+
+/* 퀴즈 진행: 틀려도 벌점 없이 다시 */
+let run=0;
+function quiz(list, title, onDone){
+  const id=++run; let i=0;
+  const step=()=>{
+    if(id!==run) return;
+    const t=list[i]; let misses=0, locked=false, at=0;
+    const msg=h('div',{id:'msg',role:'status'}), box=h('div',{class:'row'});
+    const fail=b=>{ misses++; tone(SOUND.bad); msg.textContent=misses>1?t.help:'괜찮아, 다시 해 보자!'; };
+    const win=()=>{
+      locked=true; tone(SOUND.good);
+      const s=save.log[t.subject]; s[0]++; if(!misses) s[1]++; t.clean=!misses; persist();
+      msg.textContent='⭐ '+pick(['딩동댕!','대장님 최고!','정확해요!'])+(t.praise?` ${t.praise}`:'');
+      if(t.after) en(t.after);
+      box.after(h('div',{class:'row'}, h('button',{class:'go',onclick:()=>{ i++; i<list.length?step():onDone(list); }}, i<list.length-1?'다음 문제':'탐험 완료')));
+    };
+    if(t.spell){
+      for(const ch of t.letters) box.append(h('button',{class:'choice','data-ch':ch,onclick:ev=>{
+        const b=ev.currentTarget; if(locked) return;
+        if(ch===t.spell[at]){ at++; b.classList.add('used'); box.querySelectorAll('.hint').forEach(x=>x.classList.remove('hint'));
+          document.getElementById('word').textContent=t.spell.slice(0,at)+'_'.repeat(t.spell.length-at); tone([440+at*80]);
+          if(at===t.spell.length) win(); }
+        else { fail(b); if(misses>1) [...box.children].find(x=>x.dataset.ch===t.spell[at]&&!x.classList.contains('used'))?.classList.add('hint'); }
+      }},ch));
+    } else if(t.choices) {
+      for(const c of t.choices) box.append(h('button',{class:'choice','aria-label':c.aria||c.label,'data-ok':c.ok?'1':false,onclick:ev=>{
+        const b=ev.currentTarget; if(locked||b.classList.contains('wrong')) return;
+        if(c.ok){ b.classList.add('right'); win(); }
+        else { b.classList.add('wrong'); fail(b); if(misses>1) box.querySelector('[data-ok]').classList.add('hint'); }
+      }},c.label));
+    }
+    const next=()=>{ i++; i<list.length?step():onDone(list); };
+    let body=t.body;
+    if(t.learn){
+      let shown=false;
+      body=t.learn(()=>{ if(shown) return; shown=true; tone(SOUND.good); box.after(h('div',{class:'row'}, h('button',{class:'go',onclick:next},'다음'))); });
+    }
+    const fill=h('div'); fill.style.width=(i/list.length*100)+'%';
+    show(
+      h('div',{class:'bar'}, h('button',{onclick:home},'그만하기'), h('div',{class:'track','aria-label':`${list.length}문제 중 ${i+1}번째`},fill)),
+      h('div',{class:'card'}, h('h2',null,title), h('p',{class:'q'},t.q), ...body.filter(Boolean), box, msg)
+    );
+    if(t.say) en(t.say);
+  };
+  step();
+}
+/* 최근 기록으로 난이도 조절 */
+function adjust(list){
+  for(const s of ['math','eng']){
+    const mine=list.filter(t=>t.subject===s); if(!mine.length) continue;
+    const rate=mine.filter(t=>t.clean).length/mine.length;
+    if(rate>=.8 && save[s]<3) save[s]++; else if(rate<=.4 && save[s]>1) save[s]--;
+  }
+}
+
+/* 오늘의 탐험 */
+function todayQuiz(c){
+  const old=shuffle(save.found.map(byId).filter(x=>x&&x.id!==c.id));
+  const other=old[0]||pick(CREATURES.filter(x=>x.id!==c.id));
+  const m=save.math, e=save.eng;
+  return [
+    math(c,'add',m), engName(c), math(c,'sub',m), engSentence(c), math(c,'blank',m),
+    engLetters(c,e), math(c,'pattern',m), engSentence(other), math(c,'add2',m), engName(other)
+  ];
+}
+function expedition(c){
+  save.pick={day:dayKey(),id:c.id}; persist();
+  tone(SOUND.next);
+  show(h('div',{class:'hero'}, h('div',{class:'face'},'👣'), h('h1',null,'흔적 발견!'),
+      h('p',null,`${captain()}, 누군가 지나갔어요. 문제 10개를 풀면 만날 수 있어요.`),
+      h('div',{class:'row'}, h('button',{class:'go',onclick:()=>quiz(todayQuiz(c),`${ZONES[c.zone].name} 탐험`,list=>{ adjust(list); discover(c); })},'따라가기'))));
+}
+function discover(c){
+  if(!save.found.includes(c.id)) save.found.push(c.id);
+  save.days[dayKey()]=c.id; save.pick=null; persist(); tone(SOUND.find);
+  creature(c, `${captain()}, 새 생물을 도감에 기록했어요!`);
+}
+function creature(c, note){
+  show(h('div',{class:'card'}, note&&h('p',null,note), h('div',{class:'huge'},c.emoji), h('h1',null,`${c.name} · ${c.en}`),
+    h('p',{class:'q'},c.card), h('p',null,c.ko),
+    h('div',{class:'row'}, listenButton(c.card), h('button',{class:'go',onclick:home},'탐험 본부로'))));
+}
+
+/* 1주차 수업: 날짜가 아니라 끝낸 횟수로 진도가 나가서, 빠져도 건너뛰지 않는다 */
+function lesson(){
+  const n=save.lesson||0, L=LESSONS[n];
+  const c=CREATURES.find(x=>!save.found.includes(x.id)) || pick(CREATURES);
+  show(h('div',{class:'hero'}, h('div',{class:'face'},n===4?'🪽🐴':'👣'), h('h1',null,`${n+1}일차: ${L.title}`),
+    h('p',null,`${captain()}, ${L.story}`),
+    h('div',{class:'row'}, h('button',{class:'go',onclick:()=>quiz(L.make(),`${n+1}일차 · ${L.title}`,()=>{ save.lesson=n+1; discover(c); })},'출동!'), h('button',{onclick:home},'나중에'))));
+}
+
+/* 7일마다 신화 생물의 도전 */
+const mythReady = () => save.myths < Math.min(MYTHS.length, Math.floor(save.found.length/7));
+function myth(){
+  const m=MYTHS[save.myths], known=shuffle(save.found.map(byId));
+  const list=[math(known[0],'add',save.math), engSentence(known[1]), math(known[2],'sub',save.math), engName(known[3]), math(known[4],'pattern',save.math), engLetters(known[5],save.eng)];
+  show(h('div',{class:'hero'}, h('div',{class:'face'},m.emoji), h('h1',null,`${m.name}의 도전!`),
+    h('p',null,'"내 문제를 풀면 친구가 되어 주지."'),
+    h('div',{class:'row'}, h('button',{class:'go',onclick:()=>quiz(list,`${m.name}의 문제`,()=>{
+      save.myths++; persist();
+      show(h('div',{class:'card'}, h('div',{class:'huge'},m.emoji), h('h1',null,`${m.name}와 친구가 됐어요!`), h('p',{class:'q'},m.line), h('p',null,m.ko),
+        h('div',{class:'row'}, listenButton(m.line), h('button',{class:'go',onclick:home},'탐험 본부로'))));
+      tone(SOUND.find);
+    })},'도전 받기'), h('button',{onclick:home},'나중에'))));
+}
+
+/* 탐험 본부 */
+function home(){
+  run++;
+  if(canSpeak) speechSynthesis.cancel();
+  if(!save.name) return welcome();
+  const today=save.days[dayKey()], left=CREATURES.filter(c=>!save.found.includes(c.id));
+  let main;
+  if(today){
+    main=[h('p',null,`오늘의 탐험 성공! 내일 새로운 흔적을 찾으러 가요.`), h('div',{class:'row'}, h('button',{class:'go',onclick:()=>creature(byId(today))},'오늘 만난 친구 보기'))];
+  } else if((save.lesson||0)<LESSONS.length){
+    const n=save.lesson||0;
+    main=[h('p',null,`${captain()}, 1주차 ${n+1}일차 탐험이에요: ${LESSONS[n].title}`), h('div',{class:'row'}, h('button',{class:'go',onclick:lesson},'오늘의 수업 시작'))];
+  } else if(!left.length){
+    main=[h('p',null,'30종을 모두 찾았어요! 다음 달 탐험 지도를 기다려 주세요.')];
+  } else if(save.pick && save.pick.day===dayKey()){
+    main=[h('p',null,'아직 따라가던 흔적이 남아 있어요.'), h('div',{class:'row'}, h('button',{class:'go',onclick:()=>expedition(byId(save.pick.id))},'이어서 탐험'))];
+  } else {
+    main=[h('p',null,`${captain()}, 오늘은 어디로 갈까요?`), h('div',{class:'row'}, ZONES.map((z,i)=>{
+      const next=left.find(c=>c.zone===i);
+      return h('button',{class:'go',disabled:!next,onclick:()=>expedition(next)}, `${z.icon} ${z.name}`);
+    }))];
+  }
+  const now=new Date(), y=now.getFullYear(), mo=now.getMonth();
+  const cells=['일','월','화','수','목','금','토'].map(x=>h('div',{class:'day blank'},x));
+  for(let i=0;i<new Date(y,mo,1).getDay();i++) cells.push(h('div',{class:'day blank'}));
+  for(let d=1;d<=new Date(y,mo+1,0).getDate();d++){
+    const got=save.days[dayKey(new Date(y,mo,d))];
+    cells.push(h('div',{class:'day'+(got?' stamp':'')+(d===now.getDate()?' today':'')}, got?byId(got).emoji:String(d)));
+  }
+  show(
+    h('h1',null,`${save.name} 탐험대장`), h('p',null,`🎖 ${rank()} · 발견 ${save.found.length}/${CREATURES.length}`),
+    h('div',{class:'hero'}, h('div',{class:'face'},'🦔'), main),
+    mythReady() && h('div',{class:'card'}, h('h2',null,'누군가 대장님을 기다려요'), h('button',{class:'go',onclick:myth},`${MYTHS[save.myths].emoji} 신화 생물 만나기`)),
+    h('div',{class:'card'}, h('h2',null,`${mo+1}월 탐험 도장`), h('div',{class:'cal'},cells)),
+    ...ZONES.map((z,i)=>h('div',{class:'card'}, h('h2',null,`${z.icon} ${z.name} 도감`),
+      h('div',{class:'dex'}, CREATURES.filter(c=>c.zone===i).map(c=>{
+        const got=save.found.includes(c.id);
+        return h('button',{disabled:!got,'aria-label':got?c.name:'아직 못 만난 생물',onclick:()=>creature(c)}, got?c.emoji:'❓');
+      })))),
+    save.myths>0 && h('div',{class:'card'}, h('h2',null,'신화 친구'), h('div',{class:'row'}, MYTHS.slice(0,save.myths).map(m=>h('button',{onclick:()=>show(h('div',{class:'card'}, h('div',{class:'huge'},m.emoji), h('h1',null,m.name), h('p',{class:'q'},m.line), h('p',null,m.ko), h('div',{class:'row'}, listenButton(m.line), h('button',{class:'go',onclick:home},'탐험 본부로'))))},`${m.emoji} ${m.name}`)))),
+    h('div',{class:'row'}, h('button',{class:'plain',onclick:parentGate},'부모님 화면'))
+  );
+}
+function welcome(){
+  const input=h('input',{placeholder:'이름',maxlength:'10','aria-label':'대장님 이름'});
+  show(h('div',{class:'hero'}, h('div',{class:'face'},'🦔'), h('h1',null,'탐험대에 오신 걸 환영해요!'),
+    h('p',null,'저는 대원 콩이에요. 대장님 이름을 알려 주세요.'), input,
+    h('div',{class:'row'}, h('button',{class:'go',onclick:()=>{ const v=input.value.trim(); if(!v) return input.focus(); save.name=v; persist(); home(); }},'탐험 시작'))));
+}
+/* 부모님 화면: 곱셈 문제로 잠금 */
+function parentGate(){
+  const a=rand(6,9), b=rand(6,9);
+  const input=h('input',{inputmode:'numeric','aria-label':'답'});
+  show(h('div',{class:'card'}, h('h2',null,`부모님 확인: ${a} × ${b} = ?`), input,
+    h('div',{class:'row'}, h('button',{onclick:()=>Number(input.value)===a*b?parents():home()},'확인'), h('button',{onclick:home},'돌아가기'))));
+}
+function parents(){
+  const rate=s=>s[0]?`${s[0]}문제 중 한 번에 ${Math.round(s[1]/s[0]*100)}%`:'아직 없음';
+  const box=h('textarea',{'aria-label':'백업 코드',placeholder:'백업 코드'}), note=h('p',{role:'status'});
+  let sure=false;
+  show(h('div',{class:'card'}, h('h2',null,'학습 기록'),
+    h('p',null,`1주차 수업 ${save.lesson||0}/${LESSONS.length} · 탐험 ${save.found.length}일 · 수학 ${save.math}단계 (${rate(save.log.math)}) · 영어 ${save.eng}단계 (${rate(save.log.eng)})`),
+    h('div',{class:'row'},
+      h('button',{onclick:()=>{ box.value=JSON.stringify(save); box.select(); navigator.clipboard?.writeText(box.value).then(()=>note.textContent='복사했어요. 메모 앱에 붙여 넣어 보관하세요.',()=>note.textContent='아래 글을 모두 선택해 복사하세요.'); }},'백업 코드 만들기'),
+      h('button',{onclick:()=>{ try{ const d=JSON.parse(box.value); if(!Array.isArray(d.found)) throw 0; save=Object.assign(fresh(),d); persist(); home(); }catch(e){ note.textContent='코드를 읽을 수 없어요. 백업한 글 전체를 붙여 넣어 주세요.'; } }},'붙여 넣은 코드 불러오기')),
+    h('div',{class:'row'},box), note,
+    h('div',{class:'row'}, h('button',{class:'go',onclick:home},'닫기'),
+      h('button',{class:'plain',onclick:ev=>{ if(sure){ save=fresh(); persist(); home(); } else { sure=true; ev.currentTarget.textContent='정말 지우려면 한 번 더'; } }},'기록 지우기'))));
+}
+
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
+if(canSpeak) speechSynthesis.getVoices();
+home();
+</script>
+</body>
+</html>

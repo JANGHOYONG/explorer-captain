@@ -1,6 +1,6 @@
 // 인터넷이 되면 새 내용을, 안 되면 저장해 둔 내용을 보여 준다
-const CACHE='explorer-v1';
-const FILES=['./','index.html','data.js','manifest.json','icon-180.png','icon-512.png'];
+const CACHE='explorer-v3';
+const FILES=['./','index.html','art.js','content.js','words.js','voices.html','classic.html','data.js','lessons.js','manifest.json','icon-180.png','icon-512.png'];
 self.addEventListener('install',e=>{ e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET') return;
