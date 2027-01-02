@@ -89,10 +89,11 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .note b,.peek{color:var(--berry);font-size:1.5em}.note.big{font-size:30px;min-height:46px}
 .peek{font-size:64px;margin-left:18px}
 .score{font-size:34px}
-.stars{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:4px 18px;background:#fff;border:4px solid var(--line);border-radius:99px}
-.stars i{font-style:normal;font-size:46px;line-height:1.15;color:var(--line)}
+.hint-line{min-height:40px;font-size:32px;color:var(--berry)}
+.stars{display:flex;flex-wrap:wrap;justify-content:center;max-width:min(100%,900px);gap:1px;padding:4px 14px;background:#fff;border:4px solid var(--line);border-radius:99px}
+.stars i{font-style:normal;font-size:34px;line-height:1.15;color:var(--line)}
 .stars i.on{color:#FFB300;text-shadow:0 2px 0 #C97F00}
-.stars i.new{animation:pop .7s ease-out}
+.stars i.new{animation:pop .7s ease-out both}
 @keyframes pop{0%{scale:.2;rotate:-90deg}60%{scale:1.8}}
 .helped{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:860px}
 .helped button{display:flex;flex-direction:column;align-items:center;min-width:128px;padding:8px 10px;font-size:26px}
@@ -150,7 +151,7 @@ header{gap:8px;padding:6px 10px}header h1{font-size:20px}#dots{gap:4px}#dots i{w
 .pick{width:100%;gap:10px}.spk{width:64px;height:64px;font-size:32px}
 .hint-pic{height:100px}.hint-pic img{height:100px}
 .peek{font-size:40px;margin-left:10px}.note.big{font-size:22px}
-.stars{padding:2px 10px;gap:2px}.stars i{font-size:32px}
+.stars{padding:2px 8px;border-radius:24px;max-width:340px}.stars i{font-size:26px}.hint-line{min-height:30px;font-size:24px}
 .helped{gap:8px}.helped button{min-width:calc((100vw - 48px)/3);font-size:20px}.helped img{height:52px}
 }
 /* 아이폰 가로: 그림은 왼쪽, 문제는 오른쪽 */
@@ -175,7 +176,7 @@ main:has(>.panel) .scene{flex:1 1 0;min-width:0;margin:0 6px 8px 10px}
 .order{font-size:23px}.answer{font-size:19px;min-width:50vw;padding:6px 14px}
 .hint-pic{height:64px}.hint-pic img{height:64px}
 .lunchbox{min-height:56px}
-.stars i{font-size:28px}.peek{font-size:34px}.score{font-size:24px}.note.big{font-size:20px;min-height:28px}
+.stars i{font-size:18px}.hint-line{min-height:22px;font-size:18px}.peek{font-size:34px}.score{font-size:24px}.note.big{font-size:20px;min-height:28px}
 .helped button{min-width:100px;font-size:19px;padding:4px 8px}.helped img{height:40px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -462,19 +463,22 @@ function gameFrame(title,back=playground){
   $('top').replaceChildren(h('button',{onclick:back,'aria-label':'뒤로'},'✕'), h('h1',null,title), h('span',null,`익힌 낱말 ${WORDS.filter(learned).length}`));
   const s=h('div',{class:'stage'}); $('main').replaceChildren(s); return s;
 }
-const gold=()=>{ save.gold=(save.gold||0)+1; persist(); };
-// 별 모으기 줄: 빈 칸이 첫 번에 맞힐 때마다 황금별로 채워진다
-function starBar(total,have){
-  const slots=Array.from({length:total},(_,k)=>h('i',k<have?{class:'on'}:{},k<have?'★':'☆'));
-  const bar=h('div',{class:'stars','aria-label':`황금별 ${have}개 / ${total}개`},slots);
-  bar.add=()=>{ const e=slots[have++]; e.textContent='★'; e.className='on new'; bar.setAttribute('aria-label',`황금별 ${have}개 / ${total}개`); };
-  return bar;
+const gold=n=>{ save.gold=(save.gold||0)+n; persist(); };
+// 한 번에 맞히면 별 3개, 두 번째 2개, 세 번째 1개
+const starsFor=wrong=>Math.max(0,3-wrong);
+// 별 모으기 줄: 문제마다 얻은 만큼 황금별로 채워진다
+function starBar(max,have){
+  const slots=Array.from({length:max},(_,k)=>h('i',k<have?{class:'on'}:{},k<have?'★':'☆'));
+  const label=()=>bar.setAttribute('aria-label',`황금별 ${have}개 / ${max}개`);
+  const bar=h('div',{class:'stars'},slots);
+  bar.add=n=>{ for(let k=0;k<n;k++){ const e=slots[have++]; e.textContent='★'; e.className='on new'; e.style.animationDelay=`${k*.18}s`; } label(); };
+  label(); return bar;
 }
-// 끝 화면: 황금별 개수와 도움받은 낱말 다시 듣기
+// 끝 화면: 모은 별과 다시 볼 낱말
 function cheer(s,again,stars,total,helped=[]){
   tone(DONE);
   s.replaceChildren(h('div',{class:'word'},'모두 성공!'),
-    total?h('div',{class:'score'},`⭐ 황금별 ${stars} / ${total}`):'',
+    total?h('div',{class:'score'},`⭐ 별 ${total}개 중 ${stars}개를 모았어요`):'',
     helped.length?h('div',{class:'note'},'다시 들어 볼까요?'):'',
     helped.length?h('div',{class:'helped'},helped.map(w=>btn({onclick:()=>en(w.en)},`${w.img?wordImg(w):''}<b lang="en">${w.en}</b><small>${w.ko}</small>`))):'',
     h('div',{class:'row'}, h('button',{class:'go',onclick:again},'한 번 더'), h('button',{class:'go',onclick:playground},'놀이터로')));
@@ -493,24 +497,34 @@ function playground(){
 function fishing(){
   const s=gameFrame('단어 낚시'), list=words(8), total=list.length, helped=new Set(); let i=0, stars=0;
   const round=()=>{
-    const w=list[i], retry=list.indexOf(w)<i, opts=shuffle([w,...others(w,save.level===1?2:3)]);
-    const bar=starBar(total,stars), pond=h('div',{class:'pond'}), note=h('div',{class:'note','aria-live':'polite'},retry?'다시 도전! 아까 배운 낱말이에요':''); let over=false, wrong=0, ready=true;
-    opts.forEach((o,k)=>{ const b=btn({'data-ok':o===w?'1':false,'aria-label':o.ko,style:`left:${4+k*(save.level===1?34:24)}%;top:${k%2?52:14}%;animation-delay:-${k*.7}s`},face(o));
-      b.onclick=()=>{ if(over||!ready) return;
-        if(o===w){ over=true; b.classList.remove('teach');
-          b.style.background='var(--ok)';
-          if(!wrong){ tone(GOOD); if(!retry){ stars++; bar.add(); gold(); mark(w,true); } } else tone(TAP);
-          en(w.en); later(()=>++i<list.length?round():cheer(s,fishing,stars,total,[...helped]),1500); }
-        else { tone(BAD); b.disabled=true; en(o.en);
-          if(++wrong===1){ mark(w,false); note.replaceChildren('아깝다! 한 번 더 골라 봐요'); return; }
-          // 두 번째도 틀리면 알려 주고, 뒤에 다시 낸다
-          ready=false; helped.add(w); again2(list,w,i+3);
-          for(const x of pond.children) if(!x.dataset.ok) x.disabled=true;
-          pond.querySelector('[data-ok]').classList.add('teach');
-          note.replaceChildren(h('b',{lang:'en'},w.en),` = ${w.ko}. 반짝이는 그림을 눌러요`);
-          later(()=>{ ready=true; en(w.en); },1300); } };
+    const w=list[i], retry=list.indexOf(w)<i, opts=shuffle([w,...others(w,3)]);
+    let over=false, wrong=0, listen=false;
+    const bar=starBar(total*3,stars), pond=h('div',{class:'pond'}), hint=h('div',{class:'hint-line'});
+    const note=h('div',{class:'note','aria-live':'polite'},retry?'다시 도전! 아까 배운 낱말이에요':'');
+    // 틀리면 스피커를 눌러 들어야 다음으로 간다
+    const say=()=>{ en(w.en); if(!listen) return; listen=false; spk.classList.remove('teach');
+      if(wrong>=3){ over=true; later(()=>++i<list.length?round():cheer(s,fishing,stars,total*3,[...helped]),2000); return; }
+      note.textContent='이제 다시 골라 보세요';
+      if(wrong===2){ hint.textContent=`힌트: ${w.ko}`; later(()=>hint.textContent='',3000); } };
+    const spk=h('button',{class:'spk','aria-label':'듣기',onclick:say},'🔊');
+    opts.forEach((o,k)=>{ const b=btn({'data-ok':o===w?'1':false,'aria-label':o.ko,style:`left:${4+k*24}%;top:${k%2?52:14}%;animation-delay:-${k*.7}s`},face(o));
+      b.onclick=()=>{ if(over) return;
+        if(listen){ tone(TAP); if(wrong<3) note.textContent='먼저 🔊 스피커를 눌러 주세요'; return; }
+        if(wrong>=3) return;
+        if(o===w){ over=true; b.style.background='var(--ok)'; tone(GOOD); en(w.en); hint.textContent=''; note.textContent='';
+          const got=retry?0:starsFor(wrong); if(got){ stars+=got; bar.add(got); gold(got); }
+          if(!retry&&!wrong) mark(w,true);
+          later(()=>++i<list.length?round():cheer(s,fishing,stars,total*3,[...helped]),1700); return; }
+        tone(BAD); b.disabled=true; en(o.en); hint.textContent=''; listen=true; spk.classList.add('teach');
+        if(++wrong===1) mark(w,false);
+        if(wrong<3){ note.textContent='아깝다! 🔊 스피커를 눌러 다시 들어 보세요'; return; }
+        // 세 번째도 틀리면 정답을 알려 주고, 뒤에 다시 낸다
+        helped.add(w); again2(list,w,i+3);
+        for(const x of pond.children) if(!x.dataset.ok) x.disabled=true;
+        pond.querySelector('[data-ok]').classList.add('teach');
+        note.replaceChildren(h('b',{lang:'en'},w.en),` = ${w.ko}. 🔊 스피커를 눌러 들어 보세요`); };
       pond.append(b); });
-    s.replaceChildren(h('div',{class:'wordrow'},h('div',{class:'word',lang:'en'},w.en), h('button',{class:'spk','aria-label':'듣기',onclick:()=>en(w.en)},'🔊')), note, pond, h('div',{class:'row'},bar,h('span',null,`${i+1}/${list.length}`)));
+    s.replaceChildren(h('div',{class:'wordrow'},h('div',{class:'word',lang:'en'},w.en), spk), note, hint, pond, h('div',{class:'row'},bar,h('span',null,`${i+1}/${list.length}`)));
   };
   round();
 }
@@ -529,7 +543,7 @@ function memory(){
 function board(s,chosen){
   leave();
   const cards=shuffle(chosen.flatMap(w=>[{w,text:true},{w,text:false}]));
-  const seen=new Set(), missed=new Set(); let open=[], left=chosen.length, stars=0;
+  const seen=new Set(), missed=new Map(); let open=[], left=chosen.length, stars=0;
   const note=h('div',{class:'note big','aria-live':'polite'});
   const show=(c,b)=>{ b.classList.remove('back'); if(c.text) b.textContent=c.w.en; else b.innerHTML=face(c.w); };
   const hide=b=>{ b.classList.add('back'); b.classList.remove('teach'); b.textContent='?'; };
@@ -538,16 +552,15 @@ function board(s,chosen){
       show(c,b); en(c.w.en); tone(TAP); open.push({c,b});
       if(open.length<2) return;
       const [x,y]=open, k=cards.findIndex(o=>o!==x.c&&o.w===x.c.w);
-      if(x.c.w===y.c.w){ later(()=>{ tone(GOOD); const w=x.c.w, clean=!missed.has(w);
-          if(clean){ stars++; gold(); } mark(w,clean);
-          note.replaceChildren(clean?'⭐ ':'',h('b',{lang:'en'},w.en),` = ${w.ko}`); en(w.en);
+      if(x.c.w===y.c.w){ later(()=>{ tone(GOOD); const w=x.c.w, wrong=missed.get(w)||0, got=starsFor(wrong);
+          stars+=got; if(got) gold(got); mark(w,!wrong);
+          note.replaceChildren('⭐'.repeat(got),' ',h('b',{lang:'en'},w.en),` = ${w.ko}`); en(w.en);
           x.b.style.background=y.b.style.background='var(--ok)'; seen.add(x.b).add(y.b); open=[];
-          if(!--left) later(()=>cheer(s,memory,stars,chosen.length,[...missed]),1400); },500); }
-      else { // 이미 본 짝을 놓쳤으면 어디 있었는지 알려 준다
-        const forgot=seen.has(els[k]); seen.add(x.b).add(y.b);
-        if(forgot){ missed.add(x.c.w); later(()=>{ show(cards[k],els[k]); els[k].classList.add('teach'); x.b.classList.add('teach'); tone(BAD);
-            note.replaceChildren(h('b',{lang:'en'},x.c.w.en),` = ${x.c.w.ko}. 짝은 여기 있었어요`); en(x.c.w.en); },900); }
-        later(()=>{ hide(x.b); hide(y.b); if(forgot) hide(els[k]); open=[]; },forgot?3000:1400); } };
+          if(!--left) later(()=>cheer(s,memory,stars,chosen.length*3,chosen),1600); },500); }
+      else { // 이미 본 짝을 놓치면 별이 하나 줄어든다 (정답은 알려 주지 않는다)
+        if(seen.has(els[k])){ missed.set(x.c.w,(missed.get(x.c.w)||0)+1); mark(x.c.w,false); later(()=>tone(BAD),600); }
+        seen.add(x.b).add(y.b);
+        later(()=>{ hide(x.b); hide(y.b); open=[]; },1500); } };
     return b; });
   s.replaceChildren(h('div',{class:'cards'},els), note);
 }
@@ -555,7 +568,7 @@ function train(){
   const s=gameFrame('단어 기차'), list=words(5,w=>[/^[a-z]{2,4}$/,/^[a-z]{3,5}$/,/^[a-z]{4,8}$/][save.level-1].test(w.en)), total=list.length, helped=new Set(); let i=0, stars=0;
   const round=()=>{
     const w=list[i], retry=list.indexOf(w)<i, letters=[...w.en]; let n=0, wrong=0, lock=false;
-    const bar=starBar(total,stars), cars=letters.map(()=>h('div',{class:'car'}));
+    const bar=starBar(total*3,stars), cars=letters.map(()=>h('div',{class:'car'}));
     const line=h('div',{class:'train'}, btn({class:'engine','aria-label':'소리 듣기',onclick:()=>en(w.en)},'<img src="img/locomotive.png" alt="">'), cars);
     const note=h('div',{'data-en':w.en,'aria-live':'polite'},`${retry?'다시 도전! ':''}${w.ko} — 글자를 순서대로 실어 주세요`);
     const hint=h('div',{class:'hint-pic'}); hint.innerHTML=face(w);
@@ -568,7 +581,7 @@ function train(){
       if(ch!==letters[n]){ if(!wrong++) mark(w,false); lock=true; tone(BAD); b.classList.add('shake');
         later(()=>{ b.classList.remove('shake'); if(wrong===2) return peek(); if(wrong===1) note.textContent=`아깝다! 한 번 더 — ${w.ko}`; lock=false; en(w.en); if(wrong>2) tiles.find(t=>!t.classList.contains('used')&&t.dataset.ch===letters[n]).classList.add('teach'); },1000); return; }
       cars[n++].textContent=ch; tiles.forEach(t=>t.classList.remove('teach')); b.classList.add('used'); tone([500+n*80]);
-      if(n===letters.length){ if(!wrong&&!retry){ stars++; bar.add(); gold(); mark(w,true); } en(w.en); line.classList.add('leave'); tone(GOOD); later(()=>++i<list.length?round():cheer(s,train,stars,total,[...helped]),1700); } }},ch); return b; });
+      if(n===letters.length){ const got=retry?0:starsFor(wrong); if(got){ stars+=got; bar.add(got); gold(got); } if(!retry&&!wrong) mark(w,true); en(w.en); line.classList.add('leave'); tone(GOOD); later(()=>++i<list.length?round():cheer(s,train,stars,total*3,[...helped]),1700); } }},ch); return b; });
     s.replaceChildren(hint, note, line, h('div',{class:'row'},tiles), h('div',{class:'row'},h('button',{class:'listen',onclick:()=>en(w.en)},'🔊 듣기'), h('span',null,`${i+1}/${list.length}`)), bar);
     en(w.en);
   };
