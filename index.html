@@ -687,23 +687,22 @@ function fishing(){
   const round=()=>{
     const w=list[i], retry=list.indexOf(w)<i, opts=shuffle([w,...others(w,3)]);
     let over=false, wrong=0, listen=false;
-    const bar=starBar(total*3,stars), pond=h('div',{class:'pond'}), hint=h('div',{class:'hint-line'});
+    const bar=starBar(total*3,stars), pond=h('div',{class:'pond'});
     const note=h('div',{class:'note','aria-live':'polite'},retry?'다시 도전! 아까 배운 낱말이에요':'');
     // 틀리면 스피커를 눌러 들어야 다음으로 간다
     const say=()=>{ en(w.en); if(!listen) return; listen=false; spk.classList.remove('teach');
       if(wrong>=3){ over=true; later(()=>++i<list.length?round():cheer(s,fishing,stars,total*3,[...helped]),2000); return; }
-      note.textContent='이제 다시 골라 보세요';
-      if(wrong===2){ hint.textContent=`힌트: ${w.ko}`; later(()=>hint.textContent='',3000); } };
+      note.textContent='이제 다시 골라 보세요'; };
     const spk=h('button',{class:'spk','aria-label':'듣기',onclick:say},'🔊');
     opts.forEach((o,k)=>{ const b=btn({'data-ok':o===w?'1':false,'aria-label':o.ko,style:`left:${4+k*24}%;top:${k%2?52:14}%;animation-delay:-${k*.7}s`},face(o));
       b.onclick=()=>{ if(over) return;
         if(listen){ tone(TAP); if(wrong<3) note.textContent='먼저 🔊 스피커를 눌러 주세요'; return; }
         if(wrong>=3) return;
-        if(o===w){ over=true; b.style.background='var(--ok)'; tone(GOOD); en(w.en); hint.textContent=''; note.textContent='';
+        if(o===w){ over=true; b.style.background='var(--ok)'; tone(GOOD); en(w.en); note.textContent='';
           const got=retry?0:starsFor(wrong); if(got){ stars+=got; bar.add(got); }
           if(!retry&&!wrong) mark(w,true);
           later(()=>++i<list.length?round():cheer(s,fishing,stars,total*3,[...helped]),1700); return; }
-        tone(BAD); b.disabled=true; en(o.en); hint.textContent=''; listen=true; spk.classList.add('teach');
+        tone(BAD); b.disabled=true; en(o.en); listen=true; spk.classList.add('teach');
         if(++wrong===1) mark(w,false);
         if(wrong===1&&!retry&&stars) bar.warn();
         if(wrong===2&&!retry&&stars){ stars--; bar.lose(); }
@@ -714,7 +713,7 @@ function fishing(){
         pond.querySelector('[data-ok]').classList.add('teach');
         note.replaceChildren(h('b',{lang:'en'},w.en),` = ${w.ko}. 🔊 스피커를 눌러 들어 보세요`); };
       pond.append(b); });
-    s.replaceChildren(h('div',{class:'wordrow'},h('div',{class:'word',lang:'en'},w.en), spk), note, hint, pond, h('div',{class:'row'},bar,h('span',null,`${i+1}/${list.length}`)));
+    s.replaceChildren(h('div',{class:'wordrow'},h('div',{class:'word',lang:'en'},w.en), spk), note, pond, h('div',{class:'row'},bar,h('span',null,`${i+1}/${list.length}`)));
   };
   round();
 }
