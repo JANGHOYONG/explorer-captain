@@ -110,6 +110,9 @@ const stamps=n=>h('span',{class:'stamps','aria-label':`도장 ${n}개`},[0,1,2].
 
 function isle(s){
   const cur=save.isle;
+  // 알에서 만난 친구는 섬에 두지 않는다. 예전에 놀러 온 친구도 앨범까지 함께 치운다
+  for(const a of [cur,...save.album]) a.items=a.items.filter(o=>!o.pet);
+  persist();
   const albumBtn=h('button',{'data-album':'1',onclick:()=>{ albumOpen=-1; justDone=false; skyland(); }},`📚 앨범 ${save.album.length}`);
   const back=()=>h('button',{class:'go','data-back':'1',onclick:()=>{ albumOpen=null; justDone=false; skyland(); }},justDone&&cur.no<ISLES.length?'다음 섬으로':'지금 섬으로');
   if(albumOpen===-1){
@@ -125,9 +128,6 @@ function isle(s){
   if(cur.no>=ISLES.length){ s.append(h('div',{class:'word'},'모든 섬을 완성했어요!'),albumBtn); return; }
 
   const I=ISLES[cur.no];
-  // 새로 만난 친구는 지금 섬에 놀러 온다
-  for(const k of save.pets) if(![cur,...save.album].some(a=>a.items.some(o=>o.pet&&o.k===k))) cur.items.push({k,pet:1,x:rand(8,82),y:rand(42,64)});
-  persist();
   const owned=k=>cur.items.some(o=>!o.pet&&o.k===k);
   const got=I.items.filter(([k])=>owned(k)).length;
 

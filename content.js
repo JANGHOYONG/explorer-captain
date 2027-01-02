@@ -18,10 +18,8 @@ const dayInfo=d=>{ if(d===31) return {...FINALE,title:FINALE.story}; const c=CHA
 /* 영어 */
 const NUM_EN=['zero','one','two','three','four','five','six','seven','eight','nine','ten'];
 const ANIMALS=[['cat','cats','cat'],['dog','dogs','dog'],['frog','frogs','frog'],['bee','bees','honeybee'],['duck','ducks','duck'],['pig','pigs','pig'],['bear','bears','bear'],['rabbit','rabbits','rabbit'],['owl','owls','owl'],['fox','foxes','fox']];
-const SPELL=[ // 하루에 한 낱말: 영어|뜻|그림
- 'queen|여왕|ant','ant|개미|ant','cake|케이크|cake','bee|꿀벌|bee','key|열쇠|key','honey|꿀|bee','wing|날개|butterfly','star|별|star','leaf|잎|leaf','red|빨간색|apple',
- 'ball|공|ball','gift|선물|box','frog|개구리|frog','fish|물고기|fish','song|노래|frog','shell|조개|shell','sand|모래|shell','run|달리다|turtle','moon|달|moon','night|밤|moon',
- 'book|책|owl','nut|도토리|nut','tree|나무|tree','snow|눈|nut','box|상자|box','blue|파란색|balloon','party|파티|balloon','door|문|key','pink|분홍색|flower','sun|해|sun','friend|친구|pegasus'];
-const SPOTS={ // 갈림길: 말|그릴 것
- tree:'under the tree', rock:'on the rock', pond:'in the water', bush:'behind the bush', box:'in the box'};
+const SPELL=[ // 랜덤으로 나오는 낱말: 영어|뜻|그림
+ 'queen|여왕|princess','ant|개미|ant','cake|케이크|shortcake','bee|꿀벌|honeybee','key|열쇠|old_key','honey|꿀|honey_pot','owl|부엉이|owl','star|별|star','leaf|잎|leaf_fluttering_in_wind','red|빨간색|red_heart','ball|공|soccer_ball','gift|선물|wrapped_gift','frog|개구리|frog','fish|물고기|fish','song|노래|musical_notes','shell|조개|spiral_shell','sand|모래|desert_island','run|달리다|running_shoe','moon|달|crescent_moon','bus|버스|bus','book|책|books','nut|도토리|chestnut','tree|나무|deciduous_tree','snow|눈|snowflake','box|상자|package','blue|파란색|blue_heart','party|파티|party_popper','door|문|door','pink|분홍색|blossom','sun|해|sun','girl|소녀|girl'];
+const SPELL_BIG=[ // 9~10세용 긴 낱말: 영어|뜻|그림
+ 'castle|성|castle','insect|곤충|bug','birthday|생일|shortcake','flower|꽃|blossom','kite|연|kite','banana|바나나|banana','butterfly|나비|butterfly','rainbow|무지개|rainbow','window|창문|window','pencil|연필|pencil','soccer|축구|soccer_ball','present|선물|wrapped_gift','turtle|거북|turtle','island|섬|desert_island','music|음악|musical_notes','winner|우승자|trophy','planet|행성|ringed_planet','library|도서관|books','squirrel|다람쥐|chipmunk','winter|겨울|snowman','balloon|풍선|balloon','teddy|곰 인형|teddy_bear','candy|사탕|candy','cookie|쿠키|cookie','crayon|크레파스|crayon','house|집|house','doughnut|도넛|doughnut','summer|여름|sun','seed|씨앗|seedling','tent|천막|tent'];
 
