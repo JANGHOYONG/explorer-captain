@@ -104,6 +104,38 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .dex button.got{opacity:1;background:#FFE0EC}
 .dex img{height:56px}.dex small{font-size:14px}
 .stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;gap:14px;padding:10px;overflow:auto}
+/* 별 나라 */
+.stage.land>*{margin-top:0;margin-bottom:0}
+.signbox,.eggbox{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;flex:none}
+.signbox .chips{max-width:900px}
+.signname{font-size:24px;white-space:pre}
+.signrow{display:flex;gap:12px;justify-content:center;align-items:flex-start;flex-wrap:wrap;width:min(100%,980px)}
+.side{flex:1 1 300px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.night{width:min(100%,560px);aspect-ratio:5/3;background:#4B3B78;border:4px solid var(--line);border-radius:28px;overflow:hidden}
+.night svg{width:100%;height:100%;display:block}.night .next{animation:glow 1.2s infinite}
+.story{width:100%;text-align:center;background:#fff;border:4px solid var(--line);border-radius:24px;padding:12px 20px;font-size:21px;line-height:1.5;word-break:keep-all}
+.story b,.eggbox .wordrow b{font-size:34px;color:var(--berry)}
+.story .fact{margin-top:8px;color:var(--berry)}
+.story p span{display:block;margin-bottom:10px}.story small{display:block;opacity:.6}.story .all{font-size:17px;padding:6px 16px;margin-top:8px}
+.egg{width:170px;height:170px;border-radius:50%;padding:18px}
+.egg img,.hatched img{width:100%;height:100%;object-fit:contain}
+.hatched{width:180px;height:180px;flex:none;animation:drop .5s ease-out both}
+.eggbox p{font-size:24px;text-align:center;max-width:640px;word-break:keep-all}
+.dex .q{font-size:44px;line-height:80px}
+.isle{position:relative;display:block;width:min(100%,960px,calc(44dvh*1000/520));aspect-ratio:1000/520;flex:none;border:4px solid var(--line);border-radius:28px;overflow:hidden;box-shadow:0 8px 0 var(--line)}
+.isle>svg{position:absolute;inset:0;width:100%;height:100%}
+.thing{position:absolute;display:block;width:10%;aspect-ratio:1;background:none;border:0;box-shadow:none;padding:0;touch-action:none;filter:drop-shadow(0 5px 3px #0003)}
+.thing:active{transform:scale(1.15);box-shadow:none}
+.thing img{width:100%;height:100%;object-fit:contain;pointer-events:none}
+.mission{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;width:min(100%,960px);min-height:66px;background:#fff;border:4px solid var(--line);border-radius:20px;padding:4px 14px;font-size:20px}
+.mission b{font-size:26px;color:var(--berry)}.mission .spk{width:54px;height:54px;font-size:26px}.stamps i{font-style:normal;font-size:28px;margin-left:2px;color:var(--line)}
+.albumlist{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;width:100%;flex:none}
+.postcard{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;width:min(100%,300px);font-size:20px}
+.postcard .isle{width:100%;box-shadow:none;border-radius:14px;pointer-events:none}
+.shop{display:flex;gap:10px;overflow-x:auto;max-width:100%;flex:none;padding:4px 4px 10px}
+.shop button{flex:none;width:92px;height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:18px}
+.shop img{height:52px}
+.shop button.have{filter:grayscale(1);opacity:.4}
 /* 화면보다 길어져도 위가 잘리지 않게 가운데 정렬 */
 .stage>*{flex-shrink:0}.stage>:first-child{margin-top:auto}.stage>:last-child{margin-bottom:auto}
 .stage.top>:first-child{margin-top:0}
@@ -150,6 +182,7 @@ header{gap:8px;padding:6px 10px}header h1{font-size:20px}#dots{gap:4px}#dots i{w
 .order{font-size:24px}.answer{font-size:19px;min-width:0;flex:1}
 .pick{width:100%;gap:10px}.spk{width:64px;height:64px;font-size:32px}
 .hint-pic{height:100px}.hint-pic img{height:100px}
+.story{font-size:18px}.eggbox p{font-size:19px}.egg{width:130px;height:130px}.hatched{width:130px;height:130px}.thing{width:13%}.stage>.isle{aspect-ratio:1/1}.mission b{font-size:19px}.mission{font-size:16px}.signname{font-size:22px}
 .peek{font-size:40px;margin-left:10px}.note.big{font-size:22px}
 .stars{padding:2px 8px;border-radius:24px;max-width:340px}.stars i{font-size:26px}.hint-line{min-height:30px;font-size:24px}
 .helped{gap:8px}.helped button{min-width:calc((100vw - 48px)/3);font-size:20px}.helped img{height:52px}
@@ -188,6 +221,9 @@ main:has(>.panel) .scene{flex:1 1 0;min-width:0;margin:0 6px 8px 10px}
 <script src="art.js"></script>
 <script src="content.js"></script>
 <script src="words.js"></script>
+<script src="myths.js"></script>
+<script src="sky.js"></script>
+<script src="isle.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -201,7 +237,7 @@ const btn=(attrs,html)=>{ const b=h('button',attrs); b.innerHTML=html; return b;
 
 /* 기록: 이 기기에만 저장 */
 const KEY='explorer-adventure-v1';
-const fresh=()=>({name:'',done:0,last:'',stars:[],at:0,miss:0,free:false,words:{},level:1});
+const fresh=()=>({name:'',done:0,last:'',stars:[],at:0,miss:0,free:false,words:{},level:1,gold:0,spent:0,placed:0,pets:[],isle:{no:0,items:[],done:[]},album:[]});
 let save=fresh();
 try{ save=Object.assign(fresh(),JSON.parse(localStorage.getItem(KEY))||{}); }catch(e){}
 if(!save.name) try{ save.name=JSON.parse(localStorage.getItem('explorer-captain-v1')).name||''; }catch(e){}
@@ -268,7 +304,7 @@ function home(){
   leave();
   if(!save.name) return welcome();
   const playedToday=save.last===today()&&!save.free, next=save.done+1;
-  $('top').replaceChildren(h('h1',null,`${save.name} 탐험대장 · ⭐ ${save.stars.reduce((a,b)=>a+b,0)}`), h('button',{onclick:parentGate},'부모님'));
+  $('top').replaceChildren(h('h1',null,`${save.name} 탐험대장 · ⭐ ${wallet()}`), h('button',{onclick:parentGate},'부모님'));
   const nodes=Array.from({length:31},(_,i)=>{
     const d=i+1, done=d<=save.done, now=d===next&&!playedToday, info=dayInfo(d);
     return btn({class:'node'+(done?' done':now?' now':''),disabled:!done&&!now,'aria-label':`${d}일차 ${done?'완료':now?'오늘':'잠김'}`,onclick:()=>intro(d)},
@@ -276,7 +312,7 @@ function home(){
   });
   const label=save.done>=31?'한 달 모험을 모두 마쳤어요!':playedToday?'오늘 모험 완료! 내일 또 만나요':`${next}일차 모험 ${save.at?'이어서 하기':'시작하기'}`;
   $('main').replaceChildren(h('div',{class:'map'},nodes),
-    h('div',{class:'homebar'}, h('button',{class:'go'+(playedToday?'':' glow'),disabled:playedToday||save.done>=31,onclick:()=>intro(next)},label), h('button',{onclick:playground},'🎪 단어 놀이터')));
+    h('div',{class:'homebar'}, h('button',{class:'go'+(playedToday?'':' glow'),disabled:playedToday||save.done>=31,onclick:()=>intro(next)},label), h('button',{onclick:playground},'🎪 단어 놀이터'), h('button',{class:'go','data-land':'1',onclick:()=>skyland()},'🌌 별 나라')));
 }
 function welcome(){
   $('top').replaceChildren(h('h1',null,'탐험대에 오신 걸 환영해요'));
@@ -447,7 +483,7 @@ function finish(){
   $('top').replaceChildren(h('span'), h('h1',null,`${day}일차 완료`), h('span'));
   scene(actors(360)+[430,600,770].map((x,i)=>at(x,250,1,item('star',i<(save.stars[day-1]||1)?'yellow':'#fff'),'drop')).join(''));
   say(day===31?`${save.name} 대장님, 한 달 모험을 모두 마쳤어요!`:'해냈어요! 친구가 지도에 남았어요.');
-  panel(h('div',{class:'row'}, h('button',{class:'go','data-home':'1',onclick:home},'지도 보기'), h('button',{class:'go',onclick:playground},'단어 놀이터')),
+  panel(h('div',{class:'row'}, h('button',{class:'go','data-home':'1',onclick:home},'지도 보기'), h('button',{class:'go',onclick:playground},'단어 놀이터'), h('button',{class:'go',onclick:()=>skyland()},'🌌 별 나라')),
     day<31?h('div',{class:'note'},`내일 예고: ${dayInfo(day+1).title}`):null);
 }
 
@@ -481,7 +517,7 @@ function cheer(s,again,stars,total,helped=[]){
     total?h('div',{class:'score'},`⭐ 별 ${total}개 중 ${stars}개를 모았어요`):'',
     helped.length?h('div',{class:'note'},'다시 들어 볼까요?'):'',
     helped.length?h('div',{class:'helped'},helped.map(w=>btn({onclick:()=>en(w.en)},`${w.img?wordImg(w):''}<b lang="en">${w.en}</b><small>${w.ko}</small>`))):'',
-    h('div',{class:'row'}, h('button',{class:'go',onclick:again},'한 번 더'), h('button',{class:'go',onclick:playground},'놀이터로')));
+    h('div',{class:'row'}, h('button',{class:'go',onclick:again},'한 번 더'), h('button',{class:'go',onclick:playground},'놀이터로'), h('button',{class:'go',onclick:()=>skyland()},'🌌 별 나라')));
 }
 // 도움받은 낱말은 뒤에 다시 낸다 (한 판에 두 번까지)
 const again2=(list,w,at)=>{ if(list.filter(x=>x===w).length<3) list.splice(Math.min(at,list.length),0,w); };
@@ -632,10 +668,9 @@ function lunch(){
   const next=()=>++i<talks.length?round():cheer(s,lunch);
   // 손님의 질문을 읽고 상황에 맞는 대답 고르기
   const reply=(order)=>{
-    const [ask_,ko,right,...wrong]=talks[i](order); let done=false;
+    const [ask_,,right,...wrong]=talks[i](order); let done=false;
     const note=h('div',{class:'note'}), foot=h('div',{class:'row'});
     const packed=h('div',{class:'packed'}); packed.innerHTML=art(order.f).repeat(order.n);
-    const hint=h('button',{onclick:()=>{ hint.textContent=ko; }},'뜻 보기');
     const answers=shuffle([right,...wrong]).map(line=>{
       const b=h('button',{class:'answer',lang:'en','data-ok':line===right?'1':false,onclick:()=>{
         if(done) return;
@@ -643,19 +678,17 @@ function lunch(){
         done=true; b.style.background='var(--ok)'; tone(GOOD); later(()=>en(right),500); note.textContent='잘했어요! 큰 소리로 따라 말해 봐요.';
         foot.replaceChildren(h('button',{class:'listen',onclick:()=>en(right)},'🔊 다시 듣기'), h('button',{class:'go','data-next':'1',onclick:next},'다음')); }},line);
       return h('div',{class:'pick'}, b, h('button',{class:'spk','aria-label':`${line} 듣기`,onclick:()=>en(line)},'🔊')); });
-    s.replaceChildren(packed, h('div',{class:'order',lang:'en'},ask_), h('div',{class:'row'},h('button',{class:'listen',onclick:()=>en(ask_)},'🔊 듣기'),hint), ...answers, note, foot);
+    s.replaceChildren(packed, h('div',{class:'order',lang:'en'},ask_), h('div',{class:'row'},h('button',{class:'listen',onclick:()=>en(ask_)},'🔊 듣기')), ...answers, note, foot);
     later(()=>en(ask_),300);
   };
   const round=()=>{
     const foods=shuffle(FOOD).slice(0,4), orders=foods.slice(0,save.level===1?1:save.level===2?(i<3?1:2):(i<2?2:3)).map(f=>({f,n:rand(1,[3,4,5][save.level-1])}));
-    const [sentence,meaning]=ORDERS[save.level-1][i%2];
+    const [sentence]=ORDERS[save.level-1][i%2];
     const text=sentence.replace('{x}',joinEn(orders.map(({f,n})=>some(f,n))));
-    const korean=meaning.replace('{k}',orders.map(({f,n})=>`${f[3]} ${n}개`).join(', '));
     const count=foods.map(()=>0), boxEl=h('div',{class:'lunchbox'});
     const show=()=>boxEl.replaceChildren(...foods.flatMap((f,k)=>Array.from({length:count[k]},()=>btn({class:'bit','aria-label':'빼기',onclick:()=>{ count[k]--; tone(TAP); show(); }},art(f)))));
     const note=h('div',{class:'note'}); let over=false;
-    const hint=h('button',{onclick:()=>{ hint.textContent=korean; }},'뜻 보기');
-    s.replaceChildren(h('div',{class:'order',lang:'en'},text), h('div',{class:'row'},h('button',{class:'listen',onclick:()=>en(text)},'🔊 듣기'),hint), boxEl,
+    s.replaceChildren(h('div',{class:'order',lang:'en'},text), h('div',{class:'row'},h('button',{class:'listen',onclick:()=>en(text)},'🔊 듣기')), boxEl,
       h('div',{class:'row'},foods.map((f,k)=>btn({class:'bit','data-food':k,'aria-label':`${f[0]} 담기`,onclick:()=>{ if(count[k]<6){ count[k]++; tone([500+count[k]*70]); show(); } }},art(f)))),
       h('button',{class:'go','data-confirm':'1','data-want':foods.map(f=>orders.find(o=>o.f===f)?.n||0).join(','),onclick:()=>{ if(over) return;
         if(foods.every((f,k)=>count[k]===(orders.find(o=>o.f===f)?.n||0))){ over=true; tone(GOOD); note.textContent='맛있겠다!'; later(()=>reply(orders[0]),900); } else { tone(BAD); note.textContent='주문을 다시 읽어 봐요. 담은 것을 누르면 빠져요.'; } }},'다 담았어요'), note);
