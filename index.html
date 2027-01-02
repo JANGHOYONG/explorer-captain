@@ -82,6 +82,11 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .stars i.risk{animation:risk .6s ease-in-out infinite alternate}
 @keyframes risk{to{opacity:.2;transform:scale(1.35)}}
 .stage:has(.answer){gap:8px;padding:6px}
+/* 버전 기록 */
+.vlist{width:min(100%,640px);display:flex;flex-direction:column;gap:10px;user-select:text;-webkit-user-select:text}
+.vlist section{flex:none;background:#fff;border:2px solid var(--line);border-radius:18px;padding:10px 18px}
+.vlist h2{font-size:21px;margin:0 0 4px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.vlist h2 small{font-size:15px;opacity:.7}
+.vlist ul{margin:0;padding-left:20px;font-size:17px;line-height:1.6}
 /* 파닉스 */
 .stage:has(.ph-area){gap:6px;padding:6px}
 .ph-area{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%}
@@ -270,6 +275,7 @@ main:has(>.panel) .scene{flex:1 1 0;min-width:0;margin:0 6px 8px 10px}
 <script src="words.js"></script>
 <script src="talk.js"></script>
 <script src="phonics.js"></script>
+<script src="versions.js"></script>
 <script src="myths.js"></script>
 <script src="sky.js"></script>
 <script src="isle.js"></script>
@@ -844,6 +850,13 @@ function parentGate(){
   $('top').replaceChildren(h('button',{onclick:home},'✕'), h('h1',null,'부모님 화면'), h('span'));
   $('main').replaceChildren(h('div',{class:'stage'}, h('div',{class:'word'},`${a} × ${b} = ?`), input, h('button',{class:'go',onclick:()=>Number(input.value)===a*b?parents():home()},'확인')));
 }
+// 언제 무엇이 바뀌었는지
+function versionPage(){
+  const s=h('div',{class:'stage top'},
+    h('div',{class:'row'},h('button',{class:'go','data-back':'1',onclick:parents},'부모님 화면으로')),
+    h('div',{class:'vlist'},VERSIONS.map(([v,date,items],i)=>h('section',null, h('h2',null,`버전 ${v}`, h('small',null,date+(i?'':' · 지금 쓰는 버전'))), h('ul',null,items.map(t=>h('li',null,t)))))));
+  $('main').replaceChildren(s);
+}
 function parents(){
   let sure=false;
   $('main').replaceChildren(h('div',{class:'stage'},
@@ -854,7 +867,7 @@ function parents(){
     h('div',{class:'note'},'단어 놀이터: 게임별 하루 횟수'),
     h('div',{class:'limits'},LIMITED.map(([id,name])=>{ const set=n=>{ save.limit[id]=Math.max(0,Math.min(10,n)); persist(); parents(); }, v=save.limit[id]||0;
       return h('div',{class:'limit','data-id':id},h('span',null,name), h('button',{'aria-label':`${name} 줄이기`,disabled:!v,onclick:()=>set(v-1)},'−'), h('b',null,v?`${v}번`:'제한 없음'), h('button',{'aria-label':`${name} 늘리기`,disabled:v>=10,onclick:()=>set(v+1)},'+')); })),
-    h('div',{class:'row'},h('a',{href:'voices.html'},'영어 음성 고르기'), h('a',{href:'img/LICENSE.txt'},'그림: Microsoft Fluent Emoji (MIT 라이선스)')),
+    h('div',{class:'row'},h('button',{'data-versions':'1',onclick:versionPage},`버전 ${VERSIONS[0][0]} · 업데이트 내역`), h('a',{href:'voices.html'},'영어 음성 고르기'), h('a',{href:'img/LICENSE.txt'},'그림: Microsoft Fluent Emoji (MIT 라이선스)')),
     h('button',{onclick:e=>{ if(sure){ save={...fresh(),name:save.name,limit:save.limit,level:save.level,ageSet:1}; persist(); home(); } else { sure=true; e.currentTarget.textContent='정말 지우려면 한 번 더'; } }},'모험 기록 처음부터'),
     h('button',{class:'go',onclick:home},'지도로')));
 }
